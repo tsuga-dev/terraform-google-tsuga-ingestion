@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `actions/create-github-app-token` from `f418cff` to `acaece7`.
+
 ## [3.1.3] - 2026-11-02
 
 ### Changed
