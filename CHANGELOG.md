@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.6] - 2026-12-29
+
 ### Changed
 
 - Upgraded `softprops/action-gh-release` from `b8fc24e` to `4b16ca3`.
