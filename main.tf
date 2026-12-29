@@ -75,7 +75,7 @@ locals {
   ]
 
   gcp_metric_receivers = {
-    for prefix in local.gcp_metric_prefixes :
+    for prefix in setunion(setsubtract(local.gcp_metric_prefixes, var.excluded_metric_prefixes), var.additional_metric_prefixes) :
     replace(trimsuffix(replace(prefix, ".googleapis.com", ""), "/"), "/[./]/", "_") => prefix
   }
 
@@ -89,6 +89,8 @@ locals {
       enable_logs         = true
       enable_metrics      = false
       resource_attributes = var.resource_attributes
+      log_level           = var.otel_collector_log_level
+      metrics_temporality = var.otel_collector_metrics_temporality
       universe_domain     = var.universe_domain == null ? "" : var.universe_domain
       metric_prefixes     = local.gcp_metric_receivers
     }
@@ -104,6 +106,8 @@ locals {
       enable_logs         = false
       enable_metrics      = true
       resource_attributes = var.resource_attributes
+      log_level           = var.otel_collector_log_level
+      metrics_temporality = var.otel_collector_metrics_temporality
       universe_domain     = var.universe_domain == null ? "" : var.universe_domain
       metric_prefixes     = local.gcp_metric_receivers
     }

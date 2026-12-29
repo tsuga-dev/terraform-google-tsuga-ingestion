@@ -61,6 +61,22 @@ Method 2: You can also simply pass your ingestion key to this module through a
 write-only value, rotation must be done explicitly: set the new key in `tsuga_api_key` and increment
 `tsuga_api_key_version`.
 
+### Choosing which metrics are collected
+
+The metrics collector reads a built-in list of metric prefixes, `gcp_metric_prefixes` in `main.tf`.
+Add to it or remove from it without copying it, so you still get the prefixes added in later versions:
+
+```hcl
+  additional_metric_prefixes = ["apigee.googleapis.com/"]
+  excluded_metric_prefixes   = ["bigquery.googleapis.com/", "dataflow.googleapis.com/"]
+```
+
+To keep only part of a built-in prefix, exclude it and add the narrower one, such as
+`compute.googleapis.com/instance/`. Collecting both would send the same metrics twice.
+
+Google bills Cloud Monitoring API reads by the number of time series returned
+([pricing](https://cloud.google.com/stackdriver/pricing)), so more prefixes can raise your GCP bill.
+
 ### Restricting collector egress
 
 By default the collectors use Cloud Run's direct serverless egress and can reach any
@@ -147,13 +163,20 @@ See `examples/trusted-partner-cloud`.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_additional_metric_prefixes"></a> [additional\_metric\_prefixes](#input\_additional\_metric\_prefixes) | Cloud Monitoring metric type prefixes to collect on top of the built-in ones, such as `apigee.googleapis.com/` or `prometheus.googleapis.com/`. Google bills Cloud Monitoring API reads by the number of time series returned, so more prefixes can raise your GCP bill. | `list(string)` | `[]` | no |
 | <a name="input_collection_interval"></a> [collection\_interval](#input\_collection\_interval) | How often to pull metrics from Cloud Monitoring (e.g., 60s). | `string` | `"300s"` | no |
+| <a name="input_cpu"></a> [cpu](#input\_cpu) | CPU limit of each collector instance, in cores: 1, 2, 4, 6 or 8. Applies to the logs and metrics services. | `number` | `2` | no |
 | <a name="input_enable_logs"></a> [enable\_logs](#input\_enable\_logs) | Enable log collection from GCP to Tsuga. | `bool` | `true` | no |
 | <a name="input_enable_metrics"></a> [enable\_metrics](#input\_enable\_metrics) | Enable metrics collection from GCP to Tsuga. | `bool` | `true` | no |
+| <a name="input_excluded_metric_prefixes"></a> [excluded\_metric\_prefixes](#input\_excluded\_metric\_prefixes) | Built-in metric prefixes to stop collecting, written exactly as in `gcp_metric_prefixes` in `main.tf`, such as `bigquery.googleapis.com/`. Prefixes added in later module versions are still collected. | `list(string)` | `[]` | no |
+| <a name="input_labels"></a> [labels](#input\_labels) | Labels for the GCP resources that support them: the Cloud Run services and their revisions, the Pub/Sub topic and subscription, and the Secret Manager secrets. | `map(string)` | `{}` | no |
 | <a name="input_log_filter"></a> [log\_filter](#input\_log\_filter) | Inclusion filter for the log sink, written in the Logging query language (https://cloud.google.com/logging/docs/routing/overview#inclusion-filters). Defaults to null, which routes every log entry in the project to Tsuga. | `string` | `null` | no |
 | <a name="input_logs_max_instances"></a> [logs\_max\_instances](#input\_logs\_max\_instances) | Maximum number of logs collector instances. The metrics service always runs as a single instance regardless of this setting. | `number` | `10` | no |
 | <a name="input_logs_min_instances"></a> [logs\_min\_instances](#input\_logs\_min\_instances) | Minimum number of logs collector instances to keep warm. | `number` | `1` | no |
+| <a name="input_memory"></a> [memory](#input\_memory) | Memory limit of each collector instance, such as `2Gi`. Applies to the logs and metrics services. Cloud Run needs at least 512Mi, 2Gi with 4 CPUs, and 4Gi with 6 or 8 CPUs. The maximum also depends on `cpu` (https://cloud.google.com/run/docs/configuring/services/memory-limits). | `string` | `"2Gi"` | no |
 | <a name="input_otel_collector_image"></a> [otel\_collector\_image](#input\_otel\_collector\_image) | Container image for the OTel collectors. Override to pull from a registry reachable from your universe. Must be 0.155.0 or later when `universe_domain` is set. | `string` | `"otel/opentelemetry-collector-contrib:0.164.0"` | no |
+| <a name="input_otel_collector_log_level"></a> [otel\_collector\_log\_level](#input\_otel\_collector\_log\_level) | Minimum level of the collectors' own logs, which are also sent to Tsuga. One of `debug`, `info`, `warn` or `error`. `debug` is very verbose: use it only to troubleshoot. | `string` | `"info"` | no |
+| <a name="input_otel_collector_metrics_temporality"></a> [otel\_collector\_metrics\_temporality](#input\_otel\_collector\_metrics\_temporality) | Temporality of the counters and histograms among the collectors' own metrics (`otelcol_*`): `delta` or `cumulative`. It does not change the collected GCP metrics. Versions before this variable sent `cumulative`: see its changelog entry for the charts and monitors to check. | `string` | `"delta"` | no |
 | <a name="input_otel_service_account_email"></a> [otel\_service\_account\_email](#input\_otel\_service\_account\_email) | Existing service account for the metrics-collecting Cloud Run service. If not set, one will be created automatically. | `string` | `null` | no |
 | <a name="input_prefix"></a> [prefix](#input\_prefix) | Base name for Cloud Run services and Secrets. | `string` | `"tsuga"` | no |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | GCP project ID where the collector runs. | `string` | n/a | yes |

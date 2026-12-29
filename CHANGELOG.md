@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `otel_collector_log_level` to set the level of the collectors' own logs: `debug`, `info`, `warn`
+  or `error`.
+- `otel_collector_metrics_temporality` to choose the temporality of the collectors' own metrics:
+  `delta` or `cumulative`.
+- `additional_metric_prefixes` and `excluded_metric_prefixes` to collect more or fewer GCP metrics
+  without copying the built-in list. See "Choosing which metrics are collected" in the README.
+- `cpu` and `memory` to size the collector instances. The defaults stay at 2 CPUs and `2Gi`.
+  With 6 or 8 CPUs, set `memory` to at least `4Gi`.
+- `labels` to label the Cloud Run services and revisions, the Pub/Sub topic and subscription, and the
+  Secret Manager secrets. Setting it updates them in place and rolls the Cloud Run services once.
+
+### Changed
+
+- The collectors' own logs, which are also sent to Tsuga, now start at `info` instead of `debug`.
+- Collectors send counters and histograms among their own metrics (`otelcol_*`) using delta
+  temporality instead of cumulative; collected GCP metrics are unchanged. Set
+  `otel_collector_metrics_temporality = "cumulative"` to go back. Check charts and monitors
+  reading these metrics:
+  - **Rate** and **Increase** functions read wrong on delta counters. Use **Sum**, or
+    **Normalize per second** for a rate. PromQL `rate` and `increase` work on both.
+  - `otelcol_process_uptime` holds seconds since last export, not total uptime.
+  - A query that does not set `metricKind` reads the delta variant as soon as one collector sends
+    it. Set `metricKind` to `cumulative-counter` or `cumulative-histogram` to read data sent
+    before the upgrade, or other collectors that still send cumulative metrics.
+- These two changes roll the Cloud Run services once.
+
 ## [3.1.6] - 2026-12-29
 
 ### Changed

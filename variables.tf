@@ -161,3 +161,100 @@ variable "otel_collector_image" {
   # renovate: datasource=docker depName=otel/opentelemetry-collector-contrib
   default = "otel/opentelemetry-collector-contrib:0.164.0"
 }
+
+variable "otel_collector_log_level" {
+  description = "Minimum level of the collectors' own logs, which are also sent to Tsuga. One of `debug`, `info`, `warn` or `error`. `debug` is very verbose: use it only to troubleshoot."
+  type        = string
+  default     = "info"
+  nullable    = false
+
+  validation {
+    condition     = contains(["debug", "info", "warn", "error"], var.otel_collector_log_level)
+    error_message = "otel_collector_log_level must be \"debug\", \"info\", \"warn\" or \"error\"."
+  }
+}
+
+variable "otel_collector_metrics_temporality" {
+  description = "Temporality of the counters and histograms among the collectors' own metrics (`otelcol_*`): `delta` or `cumulative`. It does not change the collected GCP metrics. Versions before this variable sent `cumulative`: see its changelog entry for the charts and monitors to check."
+  type        = string
+  default     = "delta"
+  nullable    = false
+
+  validation {
+    condition     = contains(["delta", "cumulative"], var.otel_collector_metrics_temporality)
+    error_message = "otel_collector_metrics_temporality must be \"delta\" or \"cumulative\"."
+  }
+}
+
+variable "additional_metric_prefixes" {
+  description = "Cloud Monitoring metric type prefixes to collect on top of the built-in ones, such as `apigee.googleapis.com/` or `prometheus.googleapis.com/`. Google bills Cloud Monitoring API reads by the number of time series returned, so more prefixes can raise your GCP bill."
+  type        = list(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for prefix in var.additional_metric_prefixes : can(regex("^[a-z0-9.-]+\\.[a-z]+/[A-Za-z0-9_./-]*$", prefix))])
+    error_message = "Each additional_metric_prefixes entry must be a metric domain, a slash and an optional path, such as \"apigee.googleapis.com/\" or \"compute.googleapis.com/instance/\"."
+  }
+}
+
+variable "excluded_metric_prefixes" {
+  description = "Built-in metric prefixes to stop collecting, written exactly as in `gcp_metric_prefixes` in `main.tf`, such as `bigquery.googleapis.com/`. Prefixes added in later module versions are still collected."
+  type        = list(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = length(setsubtract(var.excluded_metric_prefixes, local.gcp_metric_prefixes)) == 0
+    error_message = "Not built-in metric prefixes: ${join(", ", setsubtract(var.excluded_metric_prefixes, local.gcp_metric_prefixes))}. Copy them exactly from gcp_metric_prefixes in main.tf, with the trailing slash."
+  }
+
+  validation {
+    condition     = !var.enable_metrics || length(var.additional_metric_prefixes) > 0 || length(setsubtract(local.gcp_metric_prefixes, var.excluded_metric_prefixes)) > 0
+    error_message = "excluded_metric_prefixes leaves no metric to collect. Set enable_metrics = false to turn metrics off."
+  }
+}
+
+variable "cpu" {
+  description = "CPU limit of each collector instance, in cores: 1, 2, 4, 6 or 8. Applies to the logs and metrics services."
+  type        = number
+  default     = 2
+  nullable    = false
+
+  validation {
+    condition     = contains([1, 2, 4, 6, 8], var.cpu)
+    error_message = "cpu must be 1, 2, 4, 6 or 8. Cloud Run only allows less than 1 with request-based billing, which would pause the collectors."
+  }
+}
+
+variable "memory" {
+  description = "Memory limit of each collector instance, such as `2Gi`. Applies to the logs and metrics services. Cloud Run needs at least 512Mi, 2Gi with 4 CPUs, and 4Gi with 6 or 8 CPUs. The maximum also depends on `cpu` (https://cloud.google.com/run/docs/configuring/services/memory-limits)."
+  type        = string
+  default     = "2Gi"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[1-9][0-9]*(Mi|Gi)$", var.memory))
+    error_message = "memory must be a whole number followed by Mi or Gi, such as 512Mi or 2Gi."
+  }
+
+  validation {
+    condition     = try(tonumber(regex("^[0-9]+", var.memory)) * (endswith(var.memory, "Gi") ? 1024 : 1) >= lookup({ "4" = 2048, "6" = 4096, "8" = 4096 }, tostring(var.cpu), 0), true)
+    error_message = "Cloud Run needs at least 2Gi of memory with 4 CPUs, and at least 4Gi with 6 or 8 CPUs."
+  }
+}
+
+variable "labels" {
+  description = "Labels for the GCP resources that support them: the Cloud Run services and their revisions, the Pub/Sub topic and subscription, and the Secret Manager secrets."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for key, value in var.labels :
+      can(regex("^[\\p{Ll}\\p{Lo}][\\p{Ll}\\p{Lo}\\p{N}_-]{0,62}$", key)) && can(regex("^[\\p{Ll}\\p{Lo}\\p{N}_-]{0,63}$", value))
+    ])
+    error_message = "Label keys must start with a lowercase letter. Keys and values can only have lowercase letters, digits, underscores and dashes, up to 63 characters."
+  }
+}

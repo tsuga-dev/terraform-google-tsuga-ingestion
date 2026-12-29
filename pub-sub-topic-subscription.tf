@@ -2,6 +2,7 @@ resource "google_pubsub_topic" "logs_topic" {
   count   = var.enable_logs ? 1 : 0
   project = var.project_id
   name    = "${var.prefix}-logs-topic"
+  labels  = var.labels
 }
 
 resource "google_pubsub_subscription" "logs_sub" {
@@ -9,6 +10,7 @@ resource "google_pubsub_subscription" "logs_sub" {
   project = var.project_id
   name    = "${var.prefix}-logs-push-sub"
   topic   = google_pubsub_topic.logs_topic[0].name
+  labels  = var.labels
 
   # When a Cloud Run instance is killed (scale-down or restart), the OTel
   # googlecloudpubsub receiver's gRPC stream breaks. Any pulled-but-unacked

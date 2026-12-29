@@ -85,7 +85,7 @@ service:
 %{ endfor ~}
 %{ endif ~}
     logs:
-      level: debug
+      level: ${log_level}
       encoding: json
       processors:
         - batch:
@@ -101,8 +101,13 @@ service:
             exporter:
               otlp:
                 protocol: http/protobuf
+%{ if metrics_temporality == "delta" ~}
+                # The collector silently ignores this when headers is a map instead of a list.
+                temporality_preference: delta
+%{ endif ~}
                 headers:
-                  Authorization: Bearer $${env:TSUGA_API_KEY}
+                  - name: Authorization
+                    value: Bearer $${env:TSUGA_API_KEY}
                 endpoint: ${tsuga_intake_url}/v1/metrics
     traces:
       processors:

@@ -9,6 +9,7 @@ resource "google_cloud_run_v2_service" "otel_logs" {
   name                = "${var.prefix}-otel-logs"
   location            = var.region
   deletion_protection = false
+  labels              = var.labels
 
   # Explicit empty block to prevent spurious diffs on refresh;
   # GCP returns default values that Terraform would otherwise try to remove.
@@ -17,6 +18,8 @@ resource "google_cloud_run_v2_service" "otel_logs" {
   template {
     service_account       = local.otel_service_account_email
     execution_environment = var.universe_domain == null ? null : "EXECUTION_ENVIRONMENT_GEN2"
+    # Cloud Run only passes the revision's labels to Cloud Billing and Cloud Logging.
+    labels = var.labels
 
     annotations = {
       "tsuga.com/config-sha256" = sha256(local.otel_config_logs_rendered)
@@ -55,8 +58,8 @@ resource "google_cloud_run_v2_service" "otel_logs" {
 
       resources {
         limits = {
-          cpu    = "2"
-          memory = "2Gi"
+          cpu    = var.cpu
+          memory = var.memory
         }
         cpu_idle = false
       }
@@ -113,6 +116,7 @@ resource "google_cloud_run_v2_service" "otel_metrics" {
   name                = "${var.prefix}-otel-metrics"
   location            = var.region
   deletion_protection = false
+  labels              = var.labels
 
   # Explicit empty block to prevent spurious diffs on refresh;
   # GCP returns default values that Terraform would otherwise try to remove.
@@ -121,6 +125,8 @@ resource "google_cloud_run_v2_service" "otel_metrics" {
   template {
     service_account       = local.otel_service_account_email
     execution_environment = var.universe_domain == null ? null : "EXECUTION_ENVIRONMENT_GEN2"
+    # Cloud Run only passes the revision's labels to Cloud Billing and Cloud Logging.
+    labels = var.labels
 
     annotations = {
       "tsuga.com/config-sha256" = sha256(local.otel_config_metrics_rendered)
@@ -160,8 +166,8 @@ resource "google_cloud_run_v2_service" "otel_metrics" {
 
       resources {
         limits = {
-          cpu    = "2"
-          memory = "2Gi"
+          cpu    = var.cpu
+          memory = var.memory
         }
         cpu_idle = false
       }

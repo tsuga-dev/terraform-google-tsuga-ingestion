@@ -19,6 +19,7 @@ resource "google_secret_manager_secret" "tsuga_secret" {
   count     = local.manage_api_key_secret ? 1 : 0
   project   = var.project_id
   secret_id = "${var.prefix}-api-key"
+  labels    = var.labels
 
   replication {
     dynamic "auto" {
@@ -56,6 +57,7 @@ resource "google_secret_manager_secret" "otel_config_logs" {
   count     = var.enable_logs ? 1 : 0
   project   = var.project_id
   secret_id = "${var.prefix}-otel-config-logs"
+  labels    = var.labels
 
   replication {
     dynamic "auto" {
@@ -93,6 +95,7 @@ resource "google_secret_manager_secret" "otel_config_metrics" {
   count     = var.enable_metrics ? 1 : 0
   project   = var.project_id
   secret_id = "${var.prefix}-otel-config-metrics"
+  labels    = var.labels
 
   replication {
     dynamic "auto" {
