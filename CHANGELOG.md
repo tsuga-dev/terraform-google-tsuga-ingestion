@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-30
+
 ### Changed
 
 - `networking.googleapis.com/` metrics are no longer read by default. If you use these
