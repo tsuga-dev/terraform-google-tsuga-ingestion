@@ -28,7 +28,6 @@ locals {
     "loadbalancing.googleapis.com/",
     "networkservices.googleapis.com/",
     "networksecurity.googleapis.com/",
-    "networking.googleapis.com/",
     "dns.googleapis.com/",
     "vpn.googleapis.com/",
     "router.googleapis.com/",
@@ -73,6 +72,10 @@ locals {
     # TPU / Accelerators
     "tpu.googleapis.com/",
   ]
+
+  # Removed from the built-in list, but still valid in excluded_metric_prefixes so that
+  # configurations excluding them keep working.
+  retired_metric_prefixes = ["networking.googleapis.com/"]
 
   gcp_metric_receivers = {
     for prefix in setunion(setsubtract(local.gcp_metric_prefixes, var.excluded_metric_prefixes), var.additional_metric_prefixes) :

@@ -76,6 +76,8 @@ To keep only part of a built-in prefix, exclude it and add the narrower one, suc
 
 Google bills Cloud Monitoring API reads by the number of time series returned
 ([pricing](https://cloud.google.com/stackdriver/pricing)), so more prefixes can raise your GCP bill.
+`networking.googleapis.com/` is not built in for that reason: it can return thousands of time series per
+poll. Add only the part you need, such as `networking.googleapis.com/vm_flow/`.
 
 ### Restricting collector egress
 

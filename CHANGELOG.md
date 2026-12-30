@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `networking.googleapis.com/` metrics are no longer read by default. If you use these
+  metrics, add back the ones you need in the same change as the upgrade, for example
+  `additional_metric_prefixes = ["networking.googleapis.com/vm_flow/"]`, or
+  `["networking.googleapis.com/"]` for all of them.
+
 ## [3.2.0] - 2026-12-29
 
 ### Added
@@ -54,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Upgraded `actions/create-github-app-token` from `f418cff` to `acaece7`.
+- Added `networking.googleapis.com/` to the metric prefixes read by default. This line was missing
+  when 3.1.4 was released.
 
 ## [3.1.3] - 2026-11-02
 

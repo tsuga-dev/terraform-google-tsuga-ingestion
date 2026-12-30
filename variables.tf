@@ -205,8 +205,8 @@ variable "excluded_metric_prefixes" {
   nullable    = false
 
   validation {
-    condition     = length(setsubtract(var.excluded_metric_prefixes, local.gcp_metric_prefixes)) == 0
-    error_message = "Not built-in metric prefixes: ${join(", ", setsubtract(var.excluded_metric_prefixes, local.gcp_metric_prefixes))}. Copy them exactly from gcp_metric_prefixes in main.tf, with the trailing slash."
+    condition     = length(setsubtract(var.excluded_metric_prefixes, concat(local.gcp_metric_prefixes, local.retired_metric_prefixes))) == 0
+    error_message = "Not built-in metric prefixes: ${join(", ", setsubtract(var.excluded_metric_prefixes, concat(local.gcp_metric_prefixes, local.retired_metric_prefixes)))}. Copy them exactly from gcp_metric_prefixes in main.tf, with the trailing slash."
   }
 
   validation {
